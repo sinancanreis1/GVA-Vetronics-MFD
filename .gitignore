@@ -1,0 +1,24 @@
+# Build directories
+build/
+out/
+cmake-build-*/
+
+# Python & IDE
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+
+# Logs & generated artifacts
+*.asc
+*.blf
+*.jsonl
+*.log
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.so

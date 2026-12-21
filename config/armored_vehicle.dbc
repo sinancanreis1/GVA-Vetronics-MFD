@@ -1,0 +1,45 @@
+VERSION "1.0"
+
+NS_ :
+
+BS_:
+
+BU_: Powerpack_ECU Transmission_TCU Tactical_BMS Vetronics_GW
+
+BO_ 2364539904 EEC1: 8 Powerpack_ECU
+ SG_ EngTorqueMode : 0|4@1+ (1,0) [0|15] "" Vetronics_GW
+ SG_ DriverDemandTorquePct : 8|8@1+ (1,-125) [-125|125] "%" Vetronics_GW
+ SG_ ActualEngTorquePct : 16|8@1+ (1,-125) [-125|125] "%" Vetronics_GW
+ SG_ EngineSpeedRpm : 24|16@1+ (0.125,0) [0|8031.875] "rpm" Vetronics_GW
+
+BO_ 2565866755 ETC2: 8 Transmission_TCU
+ SG_ SelectedGear : 0|8@1+ (1,-125) [-125|125] "" Vetronics_GW
+ SG_ ActualGearRatio : 8|16@1+ (0.001,0) [0|64.255] "" Vetronics_GW
+ SG_ CurrentGear : 24|8@1+ (1,-125) [-125|125] "" Vetronics_GW
+
+BO_ 2566843904 ET1: 8 Powerpack_ECU
+ SG_ EngineCoolantTempC : 0|8@1+ (1,-40) [-40|210] "C" Vetronics_GW
+ SG_ EngineFuelTempC : 8|8@1+ (1,-40) [-40|210] "C" Vetronics_GW
+ SG_ EngineOilTempC : 16|16@1+ (0.03125,-273) [-273|1734.96875] "C" Vetronics_GW
+
+BO_ 2566844160 EFL_P1: 8 Powerpack_ECU
+ SG_ FuelDeliveryPressureKpa : 0|8@1+ (4,0) [0|1000] "kPa" Vetronics_GW
+ SG_ EngineOilPressureKpa : 24|8@1+ (4,0) [0|1000] "kPa" Vetronics_GW
+ SG_ CoolantLevelPct : 56|8@1+ (0.4,0) [0|100] "%" Vetronics_GW
+
+BO_ 2566844672 CCVS: 8 Powerpack_ECU
+ SG_ WheelBasedVehicleSpeedKmh : 8|16@1+ (0.00390625,0) [0|250.996] "km/h" Vetronics_GW
+ SG_ ParkingBrakeSwitch : 26|2@1+ (1,0) [0|3] "" Vetronics_GW
+ SG_ BrakeSwitch : 28|2@1+ (1,0) [0|3] "" Vetronics_GW
+
+BO_ 2566846247 VEP1: 8 Tactical_BMS
+ SG_ NetBatteryCurrentA : 0|8@1+ (1,-125) [-125|125] "A" Vetronics_GW
+ SG_ AlternatorPotentialV : 16|16@1+ (0.05,0) [0|3212.75] "V" Vetronics_GW
+ SG_ ElectricalPotentialV : 32|16@1+ (0.05,0) [0|3212.75] "V" Vetronics_GW
+
+BO_ 2566852641 CHASSIS_SAFETY: 8 Vetronics_GW
+ SG_ FireAlarmActive : 0|1@1+ (1,0) [0|1] "" Powerpack_ECU
+ SG_ NbcOverpressureKpa : 8|8@1+ (0.1,0) [0|25.5] "kPa" Powerpack_ECU
+ SG_ SafetyOperatingMode : 16|4@1+ (1,0) [0|15] "" Powerpack_ECU
+ SG_ HullPitchDeg_BE : 31|12@0- (0.1,0) [-204.8|204.7] "deg" Powerpack_ECU
+ SG_ HullRollDeg_BE : 47|12@0- (0.1,0) [-204.8|204.7] "deg" Powerpack_ECU
