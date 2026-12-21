@@ -42,6 +42,46 @@ target_include_directories(vetronics_can_stack
 )
 gva_apply_strict_warnings(vetronics_can_stack)
 
+# Phase 2: Cross-Platform CAN HAL (Linux SocketCAN + Virtual CAN 2.0B + ASC Logger)
+add_library(vetronics_can_hal STATIC
+    libs/can_hal/src/can_hal.cpp
+    libs/can_hal/src/can_asc_logger.cpp
+)
+target_include_directories(vetronics_can_hal
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/can_hal/include
+)
+target_link_libraries(vetronics_can_hal PUBLIC vetronics_can_stack)
+gva_apply_strict_warnings(vetronics_can_hal)
+
+# Phase 2: Armored Vehicle 3-ECU Cluster (1500 HP Powerpack, TCU, 24V BMS)
+add_library(vetronics_ecu_cluster STATIC
+    libs/ecu_cluster/src/ecu_cluster.cpp
+)
+target_include_directories(vetronics_ecu_cluster
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/ecu_cluster/include
+)
+target_link_libraries(vetronics_ecu_cluster PUBLIC vetronics_can_hal vetronics_can_stack)
+gva_apply_strict_warnings(vetronics_ecu_cluster)
+
+# Phase 2: Central Vetronics Gateway (ISO 26262 Failsafe, BIT, Alarms, UDS/ISO-TP)
+add_library(vetronics_gateway_core STATIC
+    libs/gateway_core/src/vetronics_gateway.cpp
+)
+target_include_directories(vetronics_gateway_core
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/gateway_core/include
+)
+target_link_libraries(vetronics_gateway_core PUBLIC vetronics_ecu_cluster vetronics_can_hal vetronics_can_stack)
+gva_apply_strict_warnings(vetronics_gateway_core)
+
+add_executable(vetronics_gateway
+    apps/vetronics_gateway/main.cpp
+)
+target_link_libraries(vetronics_gateway PRIVATE vetronics_gateway_core)
+gva_apply_strict_warnings(vetronics_gateway)
+
 # CTest Verification & Validation Suite
 include(CTest)
 if(BUILD_TESTING)
@@ -62,4 +102,17 @@ if(BUILD_TESTING)
     add_test(NAME VV_P1_006_UDS_DTC_Routine_IBIT WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase1_can_stack --case uds_dtc_ibit)
     add_test(NAME VV_P1_007_UDS_Bootloader_Over_ISOTP WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase1_can_stack --case bootloader)
     add_test(NAME VV_P1_008_ZeroHeap_Performance WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase1_can_stack --case perf)
+
+    add_executable(test_phase2_gateway
+        tests/test_phase2_gateway.cpp
+    )
+    target_link_libraries(test_phase2_gateway PRIVATE vetronics_gateway_core)
+    gva_apply_strict_warnings(test_phase2_gateway)
+
+    add_test(NAME VV_P2_001_CAN_Arbitration_SocketCAN WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case arb)
+    add_test(NAME VV_P2_002_3ECU_Normal_Operation WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case normal)
+    add_test(NAME VV_P2_003_ISO26262_TCU_Watchdog_LimpHome WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case watchdog)
+    add_test(NAME VV_P2_004_MultiFault_BAM_And_Fire_EStop WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case fire_bam)
+    add_test(NAME VV_P2_005_ASC_Record_And_Replay WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case asc_replay)
+    add_test(NAME VV_P2_006_Live_UDS_Over_VirtualCAN WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case live_uds)
 endif()

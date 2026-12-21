@@ -128,7 +128,7 @@ GVA-Vetronics-MFD/
 ## Geliştirme Yol Haritası
 
 - [x] **Faz 1 — Temel C11 Protokol Yığını & DBC:** Sıfır-heap J1939 + TP/BAM, ISO-TP (ISO 15765-2), UDS (`0x10/0x11/0x14/0x19/0x22/0x27/0x2E/0x31/0x34/0x36/0x37/0x3E`), `.dbc` (Intel/Motorola) çözümleyici, `cppcheck` (0 uyarı) ve **8/8 CTest V&V** paketi.
-- [ ] **Faz 2 — CAN HAL & Vetronics Gateway:** Linux SocketCAN + deterministik sanal CAN 2.0B veriyolu, 3 ECU simülatörü, ISO 26262 failsafe (Limp-Home / E-Stop) ve `.asc` log replay.
+- [x] **Faz 2 — CAN HAL & Vetronics Gateway:** Linux SocketCAN + deterministik 500 kbps sanal CAN 2.0B veriyolu (en düşük ID arbitrajı), 3 ECU simülatörü (`Powerpack 1500 HP`, `TCU`, `24V BMS`), ISO 26262 failsafe (`LIMP_HOME` / `EMERGENCY_STOP`), PBIT/CBIT/IBIT, alarm yığını, Vector `.asc` kayıt/replay ve **6/6 Faz 2 CTest** (toplam **14/14 PASS**).
 - [ ] **Faz 3 — NATO NGVA Pub/Sub Omurgası:** STANAG 4754 uyumlu veri modeli, UDP Multicast dağıtım katmanı ve CAN ↔ NGVA ağ geçidi.
 - [ ] **Faz 4 — Qt 6 / QML Askeri MFD & 360° EO/IR Düğümü:** Bezel softkey'li MFD ekranı (Day/NVG/Blackout), canlı UDS/BIT konsolu ve EO/IR kamera + MGRS entegrasyonu.
 - [ ] **Faz 5 — Dokümantasyon & CI/CD:** `SRS.md`, `SDD.md`, `ICD.md`, `cppcheck` + GitHub Actions pipeline ve gerçek ölçümlü V&V / benchmark raporu.
@@ -151,14 +151,15 @@ cppcheck --std=c11 --enable=warning,style,performance,portability --error-exitco
 
 ---
 
-## Doğrulama ve Ölçüm Sonuçları (Faz 1)
+## Doğrulama ve Ölçüm Sonuçları (Faz 1 & Faz 2)
 
 | Bileşen / Test | Kapsam | Sonuç |
 | :--- | :--- | :--- |
-| **CTest V&V (`VV_P1_001` → `VV_P1_008`)** | DBC (Intel/Motorola), J1939, BAM, ISO-TP, UDS, Dual-Bank Bootloader | **8 / 8 PASS (%100)** (`0.18 s`) |
+| **CTest V&V (`VV_P1_001` → `VV_P2_006`)** | DBC, J1939+BAM, ISO-TP, UDS Bootloader, CAN Arbitraj, 3-ECU, ISO 26262 Watchdog/E-Stop, `.asc` Replay, Canlı UDS | **14 / 14 PASS (%100)** (`0.33 s`) |
 | **Dual-Bank UDS Bootloader (29-bit ISO-TP)** | 600 B imaj, hatalı CRC geri alma + geçerli CRC32 banka değişimi | **244 CAN çerçevesi · PASS** |
+| **8 sn Çoklu-ECU Görev Profili & `.asc` Replay** | 500 kbps sanal CAN arbitrajı, TCU dropout → Limp-Home, BAM 2-DTC, Yangın → E-Stop | **909 CAN çerçevesi · %3.41 hat yükü · Birebir Replay** |
 | **Deterministik Çekirdek Benchmark** | 100.000× (J1939 Encode + DBC Decode + CRC32, sıfır heap) | **`5.6 ms` (`~56 ns/çerçeve`)** |
-| **Statik Analiz (`cppcheck` + `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`)** | `libs/can_stack/` tüm C11 kaynakları | **0 hata · 0 uyarı** |
+| **Statik Analiz (`cppcheck` + sıkı GCC bayrakları)** | `libs/can_stack`, `libs/can_hal`, `libs/ecu_cluster`, `libs/gateway_core`, `apps/vetronics_gateway` | **0 hata · 0 uyarı** |
 
 ---
 
