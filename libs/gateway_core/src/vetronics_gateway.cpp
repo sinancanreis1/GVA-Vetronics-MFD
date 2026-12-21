@@ -62,7 +62,8 @@ void VetronicsGateway::set_fire_alarm(bool active) {
 }
 
 void VetronicsGateway::reset_safety_latch() {
-    if (!external_fire_alarm_ && !dm1_fire_alarm_) {
+    if (!external_fire_alarm_) {
+        dm1_fire_alarm_ = false;
         estop_latched_ = false;
     }
 }

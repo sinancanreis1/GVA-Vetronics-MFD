@@ -76,10 +76,25 @@ target_include_directories(vetronics_gateway_core
 target_link_libraries(vetronics_gateway_core PUBLIC vetronics_ecu_cluster vetronics_can_hal vetronics_can_stack)
 gva_apply_strict_warnings(vetronics_gateway_core)
 
+# Phase 3: NATO NGVA (STANAG 4754) Pub/Sub UDP Backbone & Live Gateway Bridge
+add_library(vetronics_ngva_bus STATIC
+    libs/ngva_bus/src/ngva_bus.cpp
+    libs/ngva_bus/src/ngva_bridge.cpp
+)
+target_include_directories(vetronics_ngva_bus
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/libs/ngva_bus/include
+)
+target_link_libraries(vetronics_ngva_bus PUBLIC vetronics_gateway_core)
+if(WIN32)
+    target_link_libraries(vetronics_ngva_bus PUBLIC ws2_32)
+endif()
+gva_apply_strict_warnings(vetronics_ngva_bus)
+
 add_executable(vetronics_gateway
     apps/vetronics_gateway/main.cpp
 )
-target_link_libraries(vetronics_gateway PRIVATE vetronics_gateway_core)
+target_link_libraries(vetronics_gateway PRIVATE vetronics_ngva_bus)
 gva_apply_strict_warnings(vetronics_gateway)
 
 # CTest Verification & Validation Suite
@@ -115,4 +130,15 @@ if(BUILD_TESTING)
     add_test(NAME VV_P2_004_MultiFault_BAM_And_Fire_EStop WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case fire_bam)
     add_test(NAME VV_P2_005_ASC_Record_And_Replay WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case asc_replay)
     add_test(NAME VV_P2_006_Live_UDS_Over_VirtualCAN WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase2_gateway --case live_uds)
+
+    add_executable(test_phase3_ngva
+        tests/test_phase3_ngva.cpp
+    )
+    target_link_libraries(test_phase3_ngva PRIVATE vetronics_ngva_bus)
+    gva_apply_strict_warnings(test_phase3_ngva)
+
+    add_test(NAME VV_P3_001_NGVA_Wire_Codec_CRC32 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase3_ngva --case wire)
+    add_test(NAME VV_P3_002_NGVA_UDP_PubSub_Latency WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase3_ngva --case udp)
+    add_test(NAME VV_P3_003_NGVA_CrewCommand_Control WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase3_ngva --case cmd)
+    add_test(NAME VV_P3_004_NGVA_UDS_Bootloader_Bridge WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} COMMAND test_phase3_ngva --case uds_flash)
 endif()

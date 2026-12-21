@@ -129,8 +129,8 @@ GVA-Vetronics-MFD/
 
 - [x] **Faz 1 — Temel C11 Protokol Yığını & DBC:** Sıfır-heap J1939 + TP/BAM, ISO-TP (ISO 15765-2), UDS (`0x10/0x11/0x14/0x19/0x22/0x27/0x2E/0x31/0x34/0x36/0x37/0x3E`), `.dbc` (Intel/Motorola) çözümleyici, `cppcheck` (0 uyarı) ve **8/8 CTest V&V** paketi.
 - [x] **Faz 2 — CAN HAL & Vetronics Gateway:** Linux SocketCAN + deterministik 500 kbps sanal CAN 2.0B veriyolu (en düşük ID arbitrajı), 3 ECU simülatörü (`Powerpack 1500 HP`, `TCU`, `24V BMS`), ISO 26262 failsafe (`LIMP_HOME` / `EMERGENCY_STOP`), PBIT/CBIT/IBIT, alarm yığını, Vector `.asc` kayıt/replay ve **6/6 Faz 2 CTest** (toplam **14/14 PASS**).
-- [ ] **Faz 3 — NATO NGVA Pub/Sub Omurgası:** STANAG 4754 uyumlu veri modeli, UDP Multicast dağıtım katmanı ve CAN ↔ NGVA ağ geçidi.
-- [ ] **Faz 4 — Qt 6 / QML Askeri MFD & 360° EO/IR Düğümü:** Bezel softkey'li MFD ekranı (Day/NVG/Blackout), canlı UDS/BIT konsolu ve EO/IR kamera + MGRS entegrasyonu.
+- [x] **Faz 3 — NATO NGVA Pub/Sub Omurgası:** STANAG 4754 uyumlu ikili+CRC32 çerçeveli UDP Pub/Sub veri modeli (`libs/ngva_bus`), CAN ↔ NGVA canlı köprüsü (`--ngva-live`, port `47540/47541`) ve **4/4 Faz 3 CTest** (ortalama **`4.9 µs`** geri dönüş gecikmesi, 0 kayıp).
+- [x] **Faz 4 — Qt 6 / QML Askeri MFD & 360° EO/IR Düğümü:** `F1–F8` bezel softkey'li Qt 6/QML ekranı (`DAY / NVG / BLK` modları), Powerpack RPM/24V, Motorola BE yapay ufuk, canlı CAN Hex Sniffer, UDS/Bootloader konsolu, HIL arıza enjeksiyonu, 360° EO/FLIR/NVG OpenCV kamera + NATO MGRS düğümü ve `start_gva_mfd.ps1` başlatıcısı.
 - [ ] **Faz 5 — Dokümantasyon & CI/CD:** `SRS.md`, `SDD.md`, `ICD.md`, `cppcheck` + GitHub Actions pipeline ve gerçek ölçümlü V&V / benchmark raporu.
 
 ---
@@ -147,19 +147,24 @@ ctest --test-dir build --output-on-failure
 
 # 3. Statik Analiz (cppcheck)
 cppcheck --std=c11 --enable=warning,style,performance,portability --error-exitcode=1 -I libs/can_stack/include libs/can_stack/src
+# 4. Canlı Qt 6 / QML Askeri MFD + C++20 NGVA Gateway Başlatma
+.\start_gva_mfd.ps1
+# (F1-F8 bezel tuşları: PWRPK, MOBIL, 360° EO/IR, BIT/UDS, FAULTS, ALARMS, DAY/NVG/BLK, ACK)
 ```
 
 ---
 
-## Doğrulama ve Ölçüm Sonuçları (Faz 1 & Faz 2)
+## Doğrulama ve Ölçüm Sonuçları (Faz 1 → Faz 4)
 
 | Bileşen / Test | Kapsam | Sonuç |
 | :--- | :--- | :--- |
-| **CTest V&V (`VV_P1_001` → `VV_P2_006`)** | DBC, J1939+BAM, ISO-TP, UDS Bootloader, CAN Arbitraj, 3-ECU, ISO 26262 Watchdog/E-Stop, `.asc` Replay, Canlı UDS | **14 / 14 PASS (%100)** (`0.33 s`) |
+| **CTest V&V (`VV_P1_001` → `VV_P3_004`)** | DBC, J1939+BAM, ISO-TP, UDS Bootloader, CAN Arbitraj, 3-ECU, ISO 26262 Watchdog/E-Stop, `.asc` Replay, NGVA UDP Pub/Sub | **18 / 18 PASS (%100)** (`0.42 s`) |
+| **NATO NGVA UDP Pub/Sub Gecikme** | 200 ikili+CRC32 paket loopback (`47540/47541`) | **Ort. `4.89 µs` · Maks `156 µs` · 0 kayıp** |
 | **Dual-Bank UDS Bootloader (29-bit ISO-TP)** | 600 B imaj, hatalı CRC geri alma + geçerli CRC32 banka değişimi | **244 CAN çerçevesi · PASS** |
 | **8 sn Çoklu-ECU Görev Profili & `.asc` Replay** | 500 kbps sanal CAN arbitrajı, TCU dropout → Limp-Home, BAM 2-DTC, Yangın → E-Stop | **909 CAN çerçevesi · %3.41 hat yükü · Birebir Replay** |
 | **Deterministik Çekirdek Benchmark** | 100.000× (J1939 Encode + DBC Decode + CRC32, sıfır heap) | **`5.6 ms` (`~56 ns/çerçeve`)** |
-| **Statik Analiz (`cppcheck` + sıkı GCC bayrakları)** | `libs/can_stack`, `libs/can_hal`, `libs/ecu_cluster`, `libs/gateway_core`, `apps/vetronics_gateway` | **0 hata · 0 uyarı** |
+| **Qt 6 / QML Askeri MFD + C++20 Gateway** | `PySide6 6.12` QML + OpenCV EO/FLIR/NVG + canlı NGVA UDP bağlantısı | **0 QML uyarısı · Canlı Doğrulandı** |
+| **Statik Analiz (`cppcheck` + sıkı GCC bayrakları)** | `libs/can_stack`, `libs/can_hal`, `libs/ecu_cluster`, `libs/gateway_core`, `libs/ngva_bus`, `apps/vetronics_gateway` | **0 hata · 0 uyarı** |
 
 ---
 

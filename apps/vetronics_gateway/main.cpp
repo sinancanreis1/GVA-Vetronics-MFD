@@ -1,16 +1,25 @@
 #include "vetronics/can_asc_logger.hpp"
 #include "vetronics/can_hal.hpp"
 #include "vetronics/ecu_cluster.hpp"
+#include "vetronics/ngva_bridge.hpp"
 #include "vetronics/vetronics_gateway.hpp"
 
 #include <chrono>
+#include <csignal>
 #include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <thread>
 #include <vector>
 
 namespace {
+
+volatile std::sig_atomic_t g_keep_running = 1;
+
+void on_signal(int) {
+    g_keep_running = 0;
+}
 
 const char *safety_name(vetronics::SafetyMode m) {
     switch (m) {
@@ -61,23 +70,20 @@ int run_demo(const std::string &asc_out_path) {
     gw.set_hull_attitude(3.5, -1.2);
     gw.set_nbc_overpressure(0.45);
 
-    constexpr uint64_t kDtUs = 20000ULL; /* 50 Hz */
-    constexpr uint64_t kTotalUs = 8000000ULL; /* 8 seconds mission profile */
+    constexpr uint64_t kDtUs = 20000ULL;
+    constexpr uint64_t kTotalUs = 8000000ULL;
 
-    std::cout << "=== GVA-Vetronics-MFD | Phase 2 500 kbps Multi-ECU & Safety Demo ===\n";
+    std::cout << "=== GVA-Vetronics-MFD | 500 kbps Multi-ECU & Safety Demo ===\n";
     for (uint64_t now_us = kDtUs; now_us <= kTotalUs; now_us += kDtUs) {
         if (now_us <= 3000000ULL) {
             powerpack.set_throttle_pct(75.0);
         } else if (now_us <= 5500000ULL) {
-            /* Inject TCU CAN dropout at t=3.0s -> Watchdog triggers LIMP_HOME */
             tcu.inject_bus_dropout(true);
             powerpack.set_throttle_pct(85.0);
         } else if (now_us <= 6800000ULL) {
-            /* Restore TCU + inject dual Powerpack faults (BAM multi-DTC) */
             tcu.inject_bus_dropout(false);
             powerpack.set_faults({true, true, false});
         } else {
-            /* Inject Engine Bay Fire -> EMERGENCY_STOP */
             powerpack.set_faults({true, true, true});
         }
 
@@ -108,6 +114,33 @@ int run_demo(const std::string &asc_out_path) {
         logger.close();
         std::cout << "[ASC] Recorded " << logger.recorded_count() << " CAN frames to " << asc_out_path << "\n";
     }
+    return 0;
+}
+
+int run_ngva_live(uint16_t telem_port, uint16_t cmd_port) {
+    std::signal(SIGINT, on_signal);
+    std::signal(SIGTERM, on_signal);
+
+    vetronics::NgvaGatewayBridge bridge(find_dbc_path(), telem_port, cmd_port);
+    if (!bridge.init()) {
+        std::cerr << "[ERR] NGVA UDP bind failed on port " << cmd_port << ": " << bridge.udp().last_error() << "\n";
+        return 1;
+    }
+
+    std::cout << "[NGVA] GVA-Vetronics-MFD Live Gateway started (TX->" << telem_port
+              << ", RX<-" << cmd_port << ", 50 Hz CAN / 20 Hz NGVA)\n" << std::flush;
+
+    constexpr uint64_t kDtUs = 20000ULL;
+    while (g_keep_running != 0) {
+        auto tick_start = std::chrono::steady_clock::now();
+        bridge.step(kDtUs);
+        auto tick_end = std::chrono::steady_clock::now();
+        auto spent = std::chrono::duration_cast<std::chrono::microseconds>(tick_end - tick_start);
+        if (spent.count() < static_cast<long long>(kDtUs)) {
+            std::this_thread::sleep_for(std::chrono::microseconds(static_cast<long long>(kDtUs) - spent.count()));
+        }
+    }
+    std::cout << "[NGVA] Gateway shut down cleanly.\n";
     return 0;
 }
 
@@ -166,10 +199,18 @@ int run_socketcan(const std::string &iface) {
 int main(int argc, char **argv) {
     std::string mode = "demo";
     std::string arg_val;
+    uint16_t telem_port = vetronics::NgvaGatewayBridge::kDefaultTelemetryPort;
+    uint16_t cmd_port = vetronics::NgvaGatewayBridge::kDefaultCommandPort;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
-        if ((a == "--replay") && ((i + 1) < argc)) {
+        if (a == "--ngva-live") {
+            mode = "ngva";
+        } else if ((a == "--tx-port") && ((i + 1) < argc)) {
+            telem_port = static_cast<uint16_t>(std::stoi(argv[++i]));
+        } else if ((a == "--rx-port") && ((i + 1) < argc)) {
+            cmd_port = static_cast<uint16_t>(std::stoi(argv[++i]));
+        } else if ((a == "--replay") && ((i + 1) < argc)) {
             mode = "replay";
             arg_val = argv[++i];
         } else if ((a == "--socketcan") && ((i + 1) < argc)) {
@@ -180,6 +221,9 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (mode == "ngva") {
+        return run_ngva_live(telem_port, cmd_port);
+    }
     if (mode == "replay") {
         return run_replay(arg_val);
     }
