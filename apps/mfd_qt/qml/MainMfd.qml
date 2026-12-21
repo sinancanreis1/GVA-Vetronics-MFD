@@ -266,7 +266,10 @@ ApplicationWindow {
 
             // LEFT BEZEL SOFTKEYS (F1 - F4)
             ColumnLayout {
-                Layout.preferredWidth: 118
+                Layout.fillWidth: false
+                Layout.minimumWidth: 116
+                Layout.preferredWidth: 116
+                Layout.maximumWidth: 116
                 Layout.fillHeight: true
                 spacing: 8
 
@@ -281,6 +284,8 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 640
+                clip: true
                 color: win.themeBg
                 border.color: win.themeBorder
                 border.width: 2
@@ -302,6 +307,7 @@ ApplicationWindow {
 
                             // Custom QML Canvas Military Arc RPM Gauge
                             Rectangle {
+                                Layout.fillWidth: false
                                 Layout.preferredWidth: 320
                                 Layout.fillHeight: true
                                 color: win.themePanel
@@ -569,7 +575,8 @@ ApplicationWindow {
 
                         // Right: Artificial Horizon / Motorola Big-Endian Pitch & Roll Inclinometer
                         Rectangle {
-                            Layout.preferredWidth: 420
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: 390
                             Layout.fillHeight: true
                             color: win.themePanel
                             border.color: win.themeBorder
@@ -753,7 +760,8 @@ ApplicationWindow {
                             }
 
                             Rectangle {
-                                Layout.preferredWidth: 310
+                                Layout.fillWidth: false
+                                Layout.preferredWidth: 300
                                 Layout.fillHeight: true
                                 color: win.themePanel
                                 border.color: win.themeBorder
@@ -879,7 +887,8 @@ ApplicationWindow {
 
                             // ISO 14229 UDS & Dual-Bank Bootloader Console
                             Rectangle {
-                                Layout.preferredWidth: 460
+                                Layout.fillWidth: false
+                                Layout.preferredWidth: 450
                                 Layout.fillHeight: true
                                 color: win.themePanel
                                 border.color: win.themeBorder
@@ -1167,7 +1176,10 @@ ApplicationWindow {
 
             // RIGHT BEZEL SOFTKEYS (F5 - F8)
             ColumnLayout {
-                Layout.preferredWidth: 118
+                Layout.fillWidth: false
+                Layout.minimumWidth: 116
+                Layout.preferredWidth: 116
+                Layout.maximumWidth: 116
                 Layout.fillHeight: true
                 spacing: 8
 
