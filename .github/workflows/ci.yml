@@ -1,0 +1,76 @@
+name: GVA-Vetronics-MFD CI & V&V
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux-socketcan-ci:
+    name: Ubuntu Linux (SocketCAN + CTest + cppcheck + E2E)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build, static analysis and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ cppcheck python3-pip
+          python3 -m pip install --upgrade pip
+          python3 -m pip install opencv-python-headless numpy
+
+      - name: Configure & Build (C11 + C++20 + Linux SocketCAN)
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Run CTest V&V Suite (18 Tests)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run Phase 2 Gateway Mission Demo & ASC Replay
+        run: |
+          ./build/vetronics_gateway --asc-out build/ci_trace.asc
+          ./build/vetronics_gateway --replay build/ci_trace.asc
+
+      - name: Run Static Analysis (cppcheck C11 & C++20)
+        run: |
+          cppcheck --std=c11 --enable=warning,style,performance,portability --error-exitcode=1 \
+            -I libs/can_stack/include libs/can_stack/src
+          cppcheck --std=c++20 --enable=warning,performance,portability --error-exitcode=1 \
+            -I libs/can_stack/include -I libs/can_hal/include -I libs/ecu_cluster/include \
+            -I libs/gateway_core/include -I libs/ngva_bus/include \
+            libs/can_hal/src libs/ecu_cluster/src libs/gateway_core/src libs/ngva_bus/src \
+            apps/vetronics_gateway/main.cpp
+
+      - name: Run Phase 4 Live NGVA + OpenCV EO/IR E2E Test
+        run: python3 tests/test_phase4_e2e_mfd.py
+
+  windows-mingw-ci:
+    name: Windows (MinGW-W64 UCRT + CTest V&V)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 MinGW-W64 UCRT64 Toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Configure & Build (Windows UCRT64)
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Run CTest V&V Suite (18 Tests)
+        run: ctest --test-dir build --output-on-failure

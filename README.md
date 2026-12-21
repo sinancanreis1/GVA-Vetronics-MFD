@@ -1,5 +1,6 @@
 # GVA-Vetronics-MFD — Zırhlı Kara Araçları İçin GVA / NATO NGVA (STANAG 4754) Vetronics Omurgası, Linux SocketCAN/J1939 Ağ Geçidi ve Qt 6 Çok Fonksiyonlu Ekran (MFD)
 
+[![CI](https://github.com/sinancanreis1/GVA-Vetronics-MFD/actions/workflows/ci.yml/badge.svg)](https://github.com/sinancanreis1/GVA-Vetronics-MFD/actions/workflows/ci.yml)
 [![C11](https://img.shields.io/badge/Embedded%20Protocol%20Stack-C11%20Zero--Alloc-00599C?style=flat-square&logo=c)](https://en.cppreference.com/w/c)
 [![C++20](https://img.shields.io/badge/Vetronics%20Core-C%2B%2B20-00599C?style=flat-square&logo=cplusplus)](https://isocpp.org/)
 [![Qt 6](https://img.shields.io/badge/Military%20HMI-Qt%206%20%2F%20QML%20MFD-41CD52?style=flat-square&logo=qt)](https://www.qt.io/)
@@ -131,7 +132,7 @@ GVA-Vetronics-MFD/
 - [x] **Faz 2 — CAN HAL & Vetronics Gateway:** Linux SocketCAN + deterministik 500 kbps sanal CAN 2.0B veriyolu (en düşük ID arbitrajı), 3 ECU simülatörü (`Powerpack 1500 HP`, `TCU`, `24V BMS`), ISO 26262 failsafe (`LIMP_HOME` / `EMERGENCY_STOP`), PBIT/CBIT/IBIT, alarm yığını, Vector `.asc` kayıt/replay ve **6/6 Faz 2 CTest** (toplam **14/14 PASS**).
 - [x] **Faz 3 — NATO NGVA Pub/Sub Omurgası:** STANAG 4754 uyumlu ikili+CRC32 çerçeveli UDP Pub/Sub veri modeli (`libs/ngva_bus`), CAN ↔ NGVA canlı köprüsü (`--ngva-live`, port `47540/47541`) ve **4/4 Faz 3 CTest** (ortalama **`4.9 µs`** geri dönüş gecikmesi, 0 kayıp).
 - [x] **Faz 4 — Qt 6 / QML Askeri MFD & 360° EO/IR Düğümü:** `F1–F8` bezel softkey'li Qt 6/QML ekranı (`DAY / NVG / BLK` modları), Powerpack RPM/24V, Motorola BE yapay ufuk, canlı CAN Hex Sniffer, UDS/Bootloader konsolu, HIL arıza enjeksiyonu, 360° EO/FLIR/NVG OpenCV kamera + NATO MGRS düğümü ve `start_gva_mfd.ps1` başlatıcısı.
-- [ ] **Faz 5 — Dokümantasyon & CI/CD:** `SRS.md`, `SDD.md`, `ICD.md`, `cppcheck` + GitHub Actions pipeline ve gerçek ölçümlü V&V / benchmark raporu.
+- [x] **Faz 5 — Dokümantasyon & CI/CD:** [docs/SRS.md](docs/SRS.md), [docs/SDD.md](docs/SDD.md), [docs/ICD.md](docs/ICD.md) mühendislik belgeleri ve **Ubuntu Linux (SocketCAN + cppcheck + E2E) & Windows MinGW-W64** GitHub Actions CI/CD hattı (`.github/workflows/ci.yml`).
 
 ---
 
@@ -148,9 +149,18 @@ ctest --test-dir build --output-on-failure
 # 3. Statik Analiz (cppcheck)
 cppcheck --std=c11 --enable=warning,style,performance,portability --error-exitcode=1 -I libs/can_stack/include libs/can_stack/src
 # 4. Canlı Qt 6 / QML Askeri MFD + C++20 NGVA Gateway Başlatma
-.\start_gva_mfd.ps1
-# (F1-F8 bezel tuşları: PWRPK, MOBIL, 360° EO/IR, BIT/UDS, FAULTS, ALARMS, DAY/NVG/BLK, ACK)
+python -m pip install -r requirements.txt
+python .\apps\mfd_qt\mfd_app.py
+# (veya PowerShell ile: powershell -ExecutionPolicy Bypass -File .\start_gva_mfd.ps1)
+# F1-F8 bezel tuşları: PWRPK, MOBIL, 360° EO/IR, BIT/UDS, FAULTS, ALARMS, DAY/NVG/BLK, ACK
 ```
+
+---
+
+## Teknik Dokümantasyon
+- [Sistem Gereksinimleri, FMEA & ISO 26262 İzlenebilirlik Matrisi (docs/SRS.md)](docs/SRS.md)
+- [Yazılım Mimari ve Tasarım Belgesi (docs/SDD.md)](docs/SDD.md)
+- [Arayüz Kontrol Belgesi — CAN / J1939 / ISO-TP / UDS / NGVA (docs/ICD.md)](docs/ICD.md)
 
 ---
 

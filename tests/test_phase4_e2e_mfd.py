@@ -2,17 +2,30 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "mfd_qt"))
 sys.path.insert(0, str(ROOT / "apps" / "vision_node"))
 
 from eo_ir_vision import EoIrVisionNode  # noqa: E402
-from mfd_app import spawn_gateway_process  # noqa: E402
 from ngva_client import NgvaUdpClient  # noqa: E402
+
+
+def spawn_gateway_process(tx_port: int, rx_port: int) -> Optional[subprocess.Popen[bytes]]:
+    exe_name = "vetronics_gateway.exe" if os.name == "nt" else "vetronics_gateway"
+    gw_path = ROOT / "build" / exe_name
+    if not gw_path.exists():
+        return None
+    return subprocess.Popen(
+        [str(gw_path), "--ngva-live", "--tx-port", str(tx_port), "--rx-port", str(rx_port)],
+        cwd=str(ROOT),
+    )
 
 
 def main() -> int:
